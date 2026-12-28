@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Sheen Jung: a Kashmiri snowball battle by huzaifferooz."><title>Sheen Jung — Kashmiri Snow Fight</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css"></head><body>
+<main id="sheen">
+  <canvas id="three-world" class="hidden" aria-label="3D snowy village"></canvas><canvas id="world" aria-label="Snow fight game arena"></canvas>
+  <div id="lobby" class="screen lobby">
+   <div class="lobby-art"></div><div class="snowveil"></div>
+   <header class="topbar"><div class="wordmark"><span class="snowmark">❄</span><span>SJ<span class="submark">SHEEN JUNG</span></span></div><div class="topright"><button class="icon-btn" id="sound" aria-label="Toggle sound" title="Sound">♪</button><button class="icon-btn" id="help" aria-label="How to play" title="How to play">?</button></div></header>
+   <section class="lobby-content">
+    <div class="game-heading"><div class="location"><span class="locdot"/> KASHMIR • 3D SNOW ARENA</div><h1>SHEEN<br><span>JUNG<span class="period">.</span></span></h1><p class="pitch">The hills are covered. The snowballs are packed.<br>It's time to settle it in the snow.</p></div>
+    <div class="selection">
+     <div class="section-title"><span>CHOOSE YOUR FIGHTER</span><span id="selected-name">ZAIN</span></div>
+     <div class="fighters" id="fighters">
+      <button class="fighter active" data-skin="0"><canvas width="84" height="82"></canvas><span>Zain</span></button>
+      <button class="fighter" data-skin="1"><canvas width="84" height="82"></canvas><span>Mehraj</span></button>
+      <button class="fighter" data-skin="2"><canvas width="84" height="82"></canvas><span>Aaliya</span></button>
+      <button class="fighter" data-skin="3"><canvas width="84" height="82"></canvas><span>Rumi</span></button>
+     </div>
+     <label class="name-label" for="nickname">PLAYER NAME</label><input id="nickname" maxlength="22" placeholder="Enter your nickname" value="Snowfighter">
+     <div class="mode-buttons"><button id="solo" class="primary"><span class="button-icon">❄</span><span><strong>SOLO PRACTICE</strong><small>Fight bots in the village</small></span></button><button id="multi" class="secondary"><span class="button-icon">♟</span><span><strong>MULTIPLAYER</strong><small>Invite your friends</small></span></button></div>
+    </div>
+   </section>
+   <div class="bottom-bar"><span>BUILT BY <strong>huzaifferooz</strong></span><span>WASD <i>Move</i> · Mouse <i>Aim &amp; throw</i></span><span class="build">WEB GAME • V1.0</span></div>
+  </div>
+  <section class="modal-bg hidden" id="room-modal" role="dialog" aria-modal="true" aria-label="Multiplayer room"><div class="modal"><button class="close" data-close="room-modal" aria-label="Close">×</button><div class="eyebrow">MULTIPLAYER</div><h2>Gather your squad.</h2><p>Bring up to eight players into the same snowy arena.</p><button class="primary wide" id="create-room">CREATE ROOM</button><div class="or"><span/>or<span/></div><label for="room-code">ROOM CODE</label><div class="join-row"><input id="room-code" placeholder="ABC123" maxlength="6" autocomplete="off"><button class="secondary" id="join-room">JOIN</button></div><div class="feedback" id="room-status" role="status"></div></div></section>
+  <section class="modal-bg hidden" id="help-modal" role="dialog" aria-modal="true" aria-label="How to play"><div class="modal"><button class="close" data-close="help-modal" aria-label="Close">×</button><div class="eyebrow">HOW TO PLAY</div><h2>Rule the snowfall.</h2><div class="instructions"><div><kbd>W A S D</kbd><span>Move around the village</span></div><div><kbd>MOUSE</kbd><span>Aim and click to throw</span></div><div><kbd>SPACE</kbd><span>Throw toward your aim</span></div><div><kbd>SHIFT</kbd><span>Sprint to dodge snowballs</span></div><div><kbd>M</kbd><span>Play a funny reaction</span></div><div><kbd>ESC</kbd><span>Pause or leave the arena</span></div></div><p>On phones, use the left joystick and tap the arena to aim. Tap the snowball button to throw. Four hits knock out an opponent. The most knockouts wins.</p><button class="primary wide" data-close="help-modal">GOT IT</button></div></section>
+  <div id="game-ui" class="game-ui hidden">
+   <div class="hud-top"><div class="hud-card player-card"><span class="eyebrow" id="mode-label">SOLO PRACTICE</span><strong id="hud-name">Snowfighter</strong><div class="health"><i id="hpbar"/></div><small id="hptext">100 / 100 HP</small></div><div class="timer-card"><span class="eyebrow" id="match-label">MATCH TIME</span><strong id="timer">02:00</strong><span id="room-label">WINTER VILLAGE</span></div><div class="hud-card stats-card"><span class="eyebrow">KNOCKOUTS</span><strong id="score">0</strong><span id="hits">0 hits</span></div></div>
+   <div class="game-actions"><button id="game-sound" class="small-btn" title="Toggle sound">♪</button><button id="mic" class="small-btn hidden" title="Toggle microphone" aria-label="Toggle microphone">🎙 OFF</button><button id="game-help" class="small-btn">?</button><button id="exit" class="small-btn">EXIT</button></div>
+   <div id="feed" aria-live="polite"></div><div class="minimap"><canvas id="map" width="180" height="126"></canvas><span>VILLAGE MAP</span></div>
+   <div class="game-bottom"><div class="keytips">WASD <span>move</span> · SHIFT <span>sprint</span> · CLICK <span>throw</span> · M <span>meme</span></div><div id="ammo" class="ammo"><span>❄</span><div><strong id="reload-text">READY</strong><small>SNOWBALL</small></div></div><button id="meme" class="small-btn meme-btn">😆 MEME</button></div>
+   <div id="touch-controls" class="touch-controls"><div id="joystick" class="joystick"><i/></div><button id="throw" class="throw-btn">❄<small>THROW</small></button></div>
+  </div>
+  <section id="waiting" class="modal-bg hidden" role="dialog" aria-modal="true" aria-label="Waiting room"><div class="modal waiting-modal"><div class="eyebrow">ROOM LOBBY</div><h2>Sheen Jung squad</h2><p>Send this code to players who can access the game.</p><button id="copy-code" class="copy-code"><strong id="display-code">------</strong><span>COPY CODE</span></button><div id="roster" class="roster"></div><div class="feedback" id="waiting-status" role="status"></div><button id="start-match" class="primary wide">START MATCH</button><button id="leave-room" class="text-btn">Leave room</button></div></section>
+  <section id="results" class="modal-bg hidden" role="dialog" aria-modal="true" aria-label="Match results"><div class="modal"><div class="eyebrow">MATCH COMPLETE</div><h2 id="result-title">Well played!</h2><p id="result-copy">The village is quiet again.</p><div id="leaderboard" class="roster"></div><button id="again" class="primary wide">PLAY AGAIN</button><button id="back-home" class="text-btn">Return to lobby</button></div></section>
+  <section id="exit-modal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-label="Leave match"><div class="modal"><h2>Leave the arena?</h2><p>Your current match will end for you.</p><button id="confirm-exit" class="secondary wide">LEAVE MATCH</button><button class="text-btn" data-close="exit-modal">Keep playing</button></div></section>
+  <div id="toast" class="toast hidden" role="status"></div>
+ </main>
+<script src="/game.js"></script><script>window.initSheen();</script></body></html>

@@ -1,0 +1,9 @@
+{
+ "name":"sheen-jung",
+ "version":"1.0.0",
+ "private":true,
+ "type":"module",
+ "description":"Kashmiri 3D snowball arena by huzaifferooz",
+ "scripts":{"dev":"wrangler dev","deploy":"wrangler deploy","db:local":"wrangler d1 migrations apply DB --local","db:remote":"wrangler d1 migrations apply DB --remote"},
+ "devDependencies":{"wrangler":"^4.92.0","@cloudflare/workers-types":"^4.20260515.1","typescript":"^5.9.3"}
+}
