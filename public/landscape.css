@@ -1,0 +1,111 @@
+/* Sheen Jung mobile update: thumb-friendly landscape and optional fullscreen. */
+:root {
+ --safe-left: max(12px, env(safe-area-inset-left, 0px));
+ --safe-right: max(12px, env(safe-area-inset-right, 0px));
+ --safe-top: max(8px, env(safe-area-inset-top, 0px));
+ --safe-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+#lobby-landscape, #game-landscape, #aim-assist, #rotate-hint { display:none; }
+.is-touch-screen #lobby-landscape, .is-touch-screen #game-landscape, .is-touch-screen #aim-assist { display:inline-flex; align-items:center; justify-content:center; }
+.is-touch-screen #aim-assist[aria-pressed=true] { background:#175e67e0; border-color:#9be6df; color:#defffa; }
+.is-touch-screen .touch-controls { position:absolute; left:var(--safe-left); right:var(--safe-right); bottom:var(--safe-bottom); display:flex; justify-content:space-between; align-items:center; pointer-events:none; z-index:6; }
+.is-touch-screen .joystick,.is-touch-screen .throw-btn { pointer-events:auto; touch-action:none; user-select:none; -webkit-user-select:none; width:108px; height:108px; border-radius:50%; background:#0d2a3eaa; border:2px solid #b4e5ffb0; display:grid; place-items:center; }
+.is-touch-screen .joystick i { display:block; width:45px; height:45px; border-radius:50%; background:#b4e5ffe0; box-shadow:0 0 15px #b4e5ff55; pointer-events:none; }
+.is-touch-screen .throw-btn { width:84px; height:84px; color:#dbf8ff; font-size:32px; line-height:1; align-content:center; gap:4px; font-weight:900; }
+.is-touch-screen .throw-btn small { font-size:10px; letter-spacing:1px; }
+.is-touch-screen .throw-btn.is-held { background:#69c9e0d9; color:#08263b; box-shadow:0 0 20px #a3efffa0; }
+.is-touch-screen .keytips { display:none; }
+.is-touch-screen #world { touch-action:none; }
+.is-touch-screen .game-actions .small-btn { min-height:42px; min-width:42px; }
+.is-touch-screen .aim-control-hint { display:block; }
+.aim-control-hint { display:none; color:#e5f5ff; font-size:11px; font-weight:700; text-align:center; padding:5px 8px; border-radius:6px; background:#0b2338bd; position:absolute; left:50%; bottom:58px; transform:translateX(-50%); white-space:nowrap; }
+#rotate-hint { pointer-events:none; flex-direction:column; align-items:center; gap:7px; position:absolute; left:50%; top:160px; transform:translateX(-50%); z-index:8; max-width:calc(100% - 24px); padding:10px 12px; border:1px solid #9ad5e1da; background:#0b2339e8; box-shadow:0 6px 30px #06152388; border-radius:10px; color:#eaf8ff; font-size:13px; }
+#rotate-hint strong { display:block; text-align:center; }
+#rotate-hint .rotate-row { display:flex; gap:7px; align-items:center; }
+#rotate-hint button { pointer-events:auto; min-height:40px; font-size:12px; }
+#rotate-hint .rotate-dismiss { min-width:40px; font-size:20px; padding:5px 10px; }
+.is-touch-screen.is-portrait #rotate-hint:not(.hidden) { display:flex; }
+.is-touch-screen.is-portrait .game-actions { top:104px; right:var(--safe-right); gap:3px; flex-wrap:wrap; max-width:calc(100% - var(--safe-left) - var(--safe-right)); justify-content:flex-end; }
+.is-touch-screen.is-portrait .game-actions .small-btn { padding:6px 8px; font-size:11px; }
+.is-touch-screen.is-portrait .minimap { right:var(--safe-right); bottom:calc(var(--safe-bottom) + 105px); }
+.is-touch-screen.is-portrait .meme-btn { position:absolute; left:50%; bottom:83px; transform:translateX(-50%); font-size:11px; }
+.is-touch-screen.is-portrait .game-bottom { bottom:var(--safe-bottom); }
+.is-touch-screen.is-portrait .aim-control-hint { bottom:58px; }
+.is-touch-screen.is-portrait #feed { top:225px; max-width:42%; }
+
+/* In landscape the central battlefield stays open, while HUD and controls use the edges. */
+@media (orientation:landscape) and (max-height:650px) {
+ .is-touch-screen .topbar {
+  padding:6px var(--safe-right) 6px var(--safe-left);
+  padding-top:calc(var(--safe-top) + 2px);
+  min-height:43px;
+ }
+ .is-touch-screen .wordmark { font-size:21px; }
+ .is-touch-screen .snowmark { font-size:26px; }
+ .is-touch-screen .submark { font-size:8px; margin-top:5px; }
+ .is-touch-screen .topright { gap:5px; }
+ .is-touch-screen .topright .icon-btn { min-height:38px; min-width:38px; padding:6px 9px; }
+ .is-touch-screen .lobby-content {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,1fr); align-items:center;
+  gap:12px 22px; max-width:none; width:auto;
+  margin:0; padding:10px calc(var(--safe-right) + 8px) calc(var(--safe-bottom) + 28px) calc(var(--safe-left) + 8px);
+ }
+ .is-touch-screen .lobby-art { background-position:66% 43%; }
+ .is-touch-screen .lobby:after { background:linear-gradient(90deg,#061322e8 0%,#061322c4 42%,#06132298 100%),linear-gradient(0deg,#061322 0%,transparent 70%); }
+ .is-touch-screen .game-heading { margin:0; }
+ .is-touch-screen .location { font-size:10px; letter-spacing:1px; }
+ .is-touch-screen h1 { font-size:clamp(38px,8.8vw,83px); line-height:.82; margin:16px 0 14px; }
+ .is-touch-screen .pitch { font-size:12px; line-height:1.45; }
+ .is-touch-screen .selection { max-width:none; }
+ .is-touch-screen .section-title,.is-touch-screen .name-label { font-size:10px; letter-spacing:1px; margin-bottom:5px; }
+ .is-touch-screen .fighters { gap:5px; margin-bottom:8px; }
+ .is-touch-screen .fighter { padding:2px 3px 5px; font-size:11px; border-radius:6px; }
+ .is-touch-screen .fighter canvas { height:clamp(39px,14vh,60px); }
+ .is-touch-screen .selection input { padding:7px 10px; min-height:37px; font-size:16px; }
+ .is-touch-screen .mode-buttons { gap:6px; margin-top:8px; }
+ .is-touch-screen .mode-buttons button { padding:8px 7px; min-height:43px; gap:7px; }
+ .is-touch-screen .mode-buttons strong { font-size:11px; }
+ .is-touch-screen .mode-buttons small { font-size:9.5px; margin-top:3px; }
+ .is-touch-screen .button-icon { font-size:18px; }
+ .is-touch-screen .bottom-bar { padding:5px var(--safe-right) calc(var(--safe-bottom) - 4px) var(--safe-left); font-size:9px; }
+ .is-touch-screen .bottom-bar>span:nth-child(2) { display:none; }
+ .is-touch-screen .hud-top { margin:var(--safe-top) var(--safe-right) 0 var(--safe-left); gap:5px; }
+ .is-touch-screen .hud-card,.is-touch-screen .timer-card { padding:6px 10px; border-radius:7px; }
+ .is-touch-screen .player-card { min-width:105px; max-width:30%; }
+ .is-touch-screen .hud-card strong { font-size:17px; line-height:1.1; margin:3px 0 0; }
+ .is-touch-screen .health { height:5px; margin:4px 0; }
+ .is-touch-screen .hud-card small,.is-touch-screen .hud-card>span:last-child { font-size:10px; }
+ .is-touch-screen .eyebrow,.is-touch-screen .timer-card>span:last-child { font-size:9px; letter-spacing:1px; }
+ .is-touch-screen .timer-card { min-width:90px; }
+ .is-touch-screen .timer-card strong { font-size:27px; line-height:1; }
+ .is-touch-screen .stats-card { min-width:86px; }
+ .is-touch-screen .stats-card strong { font-size:23px; }
+ .is-touch-screen .game-actions { right:var(--safe-right); top:calc(var(--safe-top) + 61px); gap:4px; }
+ .is-touch-screen .game-actions .small-btn { padding:4px 8px; min-width:38px; min-height:38px; font-size:11px; border-radius:6px; }
+ .is-touch-screen .minimap { top:calc(var(--safe-top) + 104px); right:var(--safe-right); bottom:auto; padding:4px; border-radius:6px; }
+ .is-touch-screen .minimap canvas { width:clamp(66px,10vw,104px); height:auto; aspect-ratio:180/126; }
+ .is-touch-screen .minimap span { font-size:8px; letter-spacing:.4px; }
+ .is-touch-screen #feed { left:var(--safe-left); top:calc(var(--safe-top) + 74px); max-width:31%; gap:4px; }
+ .is-touch-screen .feed-item { font-size:10px; padding:5px 7px; }
+ .is-touch-screen .touch-controls { left:var(--safe-left); right:var(--safe-right); bottom:var(--safe-bottom); align-items:flex-end; }
+ .is-touch-screen .joystick { width:clamp(78px,25vh,110px); height:clamp(78px,25vh,110px); }
+ .is-touch-screen .joystick i { width:clamp(33px,10vh,46px); height:clamp(33px,10vh,46px); }
+ .is-touch-screen .throw-btn { width:clamp(64px,22vh,90px); height:clamp(64px,22vh,90px); font-size:28px; }
+ .is-touch-screen .game-bottom { left:var(--safe-left); right:var(--safe-right); bottom:var(--safe-bottom); }
+ .is-touch-screen .ammo { min-width:105px; padding:5px 8px; gap:6px; border-radius:7px; }
+ .is-touch-screen .ammo>span { font-size:25px; }
+ .is-touch-screen .ammo strong { font-size:12px; }
+ .is-touch-screen .ammo small { font-size:8px; letter-spacing:1px; }
+ .is-touch-screen .meme-btn { position:absolute; left:auto; right:calc(clamp(64px,22vh,90px) + 12px); bottom:0; transform:none; margin:0; min-height:40px; padding:5px 8px; font-size:11px; }
+ .is-touch-screen .aim-control-hint { bottom:45px; font-size:10px; }
+ .is-touch-screen .modal-bg { padding:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); }
+ .is-touch-screen .modal { max-height:100%; padding:18px; }
+ .is-touch-screen .modal h2 { margin:8px 0; font-size:25px; }
+ .is-touch-screen .modal p { margin-bottom:12px; }
+ .is-touch-screen .toast { bottom:calc(var(--safe-bottom) + 62px); }
+}
+@media (orientation:landscape) and (max-height:330px) {
+ .is-touch-screen .pitch { display:none; }
+ .is-touch-screen .minimap { display:none; }
+ .is-touch-screen .lobby-content { padding-top:6px; }
+}

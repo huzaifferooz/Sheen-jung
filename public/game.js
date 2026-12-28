@@ -8,7 +8,8 @@ window.initSheen = function(){
  {coat:"#9c654d",light:"#c88b66",dark:"#603f3c",cap:"#ddc6b0",scarf:"#a4d3d2",face:"#c48c73"},
  {coat:"#616694",light:"#8184b8",dark:"#373951",cap:"#adc6d1",scarf:"#d0a77d",face:"#ac775c"}];
  const W=1800,H=1300;let arena3d=null;let vw=innerWidth,vh=innerHeight,dpr=1,scale=1,camera={x:900,y:650};
- let screen="lobby",mode="solo",char=0,me=null,players=[],bots=[],projectiles=[],particles=[],footprints=[],lastFire=0,matchEnd=0,matchStart=0,frame=0,previous=performance.now(),room=null,serverData=null,selected=0,pendingFire=null,onlineBusy=false,lastSync=0,signalSince=0,scoreCount=0,hits=0,ended=false,paused=false,micOn=false,media=null,peers=new Map(),memeLast=0,toastTimer=0,lastStep=0,muted=localStorage.getItem("sg_muted")==="true",mouse={x:vw/2,y:vh/2},joy={x:0,y:0},keys=new Set(),touch=matchMedia("(pointer:coarse)").matches,audio=null;
+ let screen="lobby",mode="solo",char=0,me=null,players=[],bots=[],projectiles=[],particles=[],footprints=[],lastFire=0,matchEnd=0,matchStart=0,frame=0,previous=performance.now(),room=null,serverData=null,selected=0,pendingFire=null,onlineBusy=false,lastSync=0,signalSince=0,scoreCount=0,hits=0,ended=false,paused=false,micOn=false,media=null,peers=new Map(),memeLast=0,toastTimer=0,lastStep=0,muted=localStorage.getItem("sg_muted")==="true",mouse={x:vw/2,y:vh/2},joy={x:0,y:0},keys=new Set(),touch=matchMedia("(any-pointer:coarse)").matches||navigator.maxTouchPoints>0,audio=null;
+ let manualAim=false,manualAngle=0,aimDistance=155,aimPointerId=null,aimFinger=null,assistTarget=null,holdThrow=false,aimAssist=localStorage.getItem("sg_aim_assist")!=="false";
  const random=(()=>{let n=19199;return()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296}})();
  const rand=(a,b)=>a+Math.random()*(b-a),clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
  const obstacles=[];const trees=[];const rocks=[];const flecks=[];const snowflakes=[];
@@ -66,7 +67,7 @@ window.initSheen = function(){
  function spawn(){for(let i=0;i<50;i++){let x=rand(180,1620),y=rand(150,1140);if(!blocked(x,y))return{x,y}}return{x:900,y:650}}
  function blocked(x,y){return obstacles.some(o=>Math.abs(x-o.x)<o.w/2+18&&Math.abs(y-o.y)<o.d/2+18)}
  function move(p,dx,dy){const x=clamp(p.x+dx,35,W-35),y=clamp(p.y+dy,35,H-35);if(!blocked(x,p.y))p.x=x;if(!blocked(p.x,y))p.y=y}
- function resetLocal(){const pos=spawn();me={id:"local",name:name(),skin:char,...pos,hp:100,score:0,hits:0,angle:0,walk:0};camera={...pos};scoreCount=hits=0;bots=[];players=[];particles=[];projectiles=[];footprints=[];lastFire=0;ended=false;paused=false;pendingFire=null;$("feed").replaceChildren()}
+ function resetLocal(){manualAim=false;manualAngle=0;aimDistance=155;assistTarget=null;aimFinger=null;aimPointerId=null;releaseThrow();const pos=spawn();me={id:"local",name:name(),skin:char,...pos,hp:100,score:0,hits:0,angle:0,walk:0};camera={...pos};scoreCount=hits=0;bots=[];players=[];particles=[];projectiles=[];footprints=[];lastFire=0;ended=false;paused=false;pendingFire=null;$("feed").replaceChildren()}
  function game(modeValue){if(arena3d)show("three-world");mode=modeValue;hide("lobby");hide("room-modal");hide("results");hide("waiting");show("game-ui");screen="game";$("mode-label").textContent=mode==="solo"?"SOLO PRACTICE":"MULTIPLAYER";$("room-label").textContent=mode==="solo"?"WINTER VILLAGE":"ROOM "+room.code;$("hud-name").textContent=me.name;mode==="multi"?show("mic"):hide("mic");}
  function solo(){resetLocal();for(let i=0;i<7;i++){let p=spawn();bots.push({id:"bot"+i,name:["Gula","Rashid","Shazia","Faiz","Sameer","Zoya","Bashir"][i],skin:i%4,...p,hp:100,score:0,angle:rand(0,6.28),walk:0,fire:Date.now()+rand(700,2400),ai:rand(0,10),phase:rand(0,Math.PI*2)})}matchStart=Date.now();matchEnd=matchStart+120000;game("solo");fx("select");feed("Snow fight begins!");}
  $("solo").onclick=solo;
@@ -78,7 +79,7 @@ window.initSheen = function(){
  $("start-match").onclick=async()=>{try{$("start-match").disabled=true;await api("start");await sync()}catch(e){$("waiting-status").textContent=e.message;$("start-match").disabled=false}};
  $("leave-room").onclick=()=>home();$("exit").onclick=()=>show("exit-modal");$("confirm-exit").onclick=()=>{hide("exit-modal");home()};$("back-home").onclick=()=>home();
  $("again").onclick=()=>{if(mode==="solo")solo();else{screen="waiting";hide("results");hide("game-ui");show("waiting");ended=false;$("waiting-status").textContent="Waiting for host to start a new match.";sync()}};
- async function home(){hide("three-world");screen="lobby";const old=room;room=null;if(old)fetch("/api/arena",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({op:"leave",...old})}).catch(()=>{});stopMic();for(const p of peers.values()){p.pc.close();p.remote.remove()}peers.clear();hide("waiting");hide("game-ui");hide("results");hide("exit-modal");show("lobby");ended=false;me=null;players=[];bots=[];projectiles=[];keys.clear();joy={x:0,y:0};}
+ async function home(){releaseThrow();aimPointerId=null;aimFinger=null;hide("three-world");screen="lobby";const old=room;room=null;if(old)fetch("/api/arena",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({op:"leave",...old})}).catch(()=>{});stopMic();for(const p of peers.values()){p.pc.close();p.remote.remove()}peers.clear();hide("waiting");hide("game-ui");hide("results");hide("exit-modal");show("lobby");ended=false;me=null;players=[];bots=[];projectiles=[];keys.clear();joy={x:0,y:0};}
  async function sync(){
   if(!room||onlineBusy||!me)return;onlineBusy=true;const old=room;const fire=pendingFire;pendingFire=null;try{
    const data=await api("sync",{x:me.x,y:me.y,angle:me.angle,hp:me.hp,fire,voice:micOn,since:signalSince});
@@ -114,7 +115,60 @@ window.initSheen = function(){
  $("mic").onclick=toggleMic;
  function P(x,y,z=0){if(arena3d)return arena3d.project(x,y,z);return [vw/2+(x-camera.x)*scale,vh/2+(y-camera.y)*scale*.72-z*scale]}
  function inverse(x,y){if(arena3d)return arena3d.unproject(x,y);return {x:camera.x+(x-vw/2)/scale,y:camera.y+(y-vh/2)/(scale*.72)}}
- function aimPoint(x,y){const candidates=mode==="solo"?bots:players;for(const p of candidates){const feet=P(p.x,p.y,0),head=P(p.x,p.y,80),w=Math.max(18,Math.abs(feet[1]-head[1])*.32);if(Math.abs(x-feet[0])<w&&y>=head[1]-8&&y<=feet[1]+12)return{x:p.x,y:p.y};}return inverse(x,y)}
+ function aimPoint(x,y){
+  const candidates=mode==="solo"?bots:players;let best=null,bestScreen=Infinity;
+  for(const p of candidates){
+   const feet=P(p.x,p.y,0),head=P(p.x,p.y,80);
+   if((feet[2]!==undefined&&(feet[2]<-1||feet[2]>1))||feet[0]<-30||feet[0]>vw+30)continue;
+   const width=Math.max(touch?23:18,Math.abs(feet[1]-head[1])*.34);
+   const center=(feet[1]+head[1])/2;
+   if(Math.abs(x-feet[0])<width&&y>=head[1]-10&&y<=feet[1]+12){const distance=Math.hypot(x-feet[0],(y-center)*.6);if(distance<bestScreen){best=p;bestScreen=distance}}
+  }
+  return best?{x:best.x,y:best.y}:inverse(x,y)
+ }
+ function angleDelta(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
+ function clearAimLine(x,y,angle,distance){for(let along=32;along<distance-18;along+=16)if(blocked(x+Math.cos(angle)*along,y+Math.sin(angle)*along))return false;return true}
+ // Soft mobile assistance nudges only within a narrow cone toward visible, in-range targets.
+ // It never fires by itself and leaves the same range, cover, damage, and cooldown rules intact.
+ function applyMobileAim(){
+  if(!me)return;
+  assistTarget=null;let angle=manualAngle;
+  if(aimAssist&&manualAim){
+   const foes=mode==="solo"?bots:players;let best=null,bestDiff=.13;
+   for(const p of foes){const dx=p.x-me.x,dy=p.y-me.y,d=Math.hypot(dx,dy);if(d<32||d>440)continue;
+    const screenPos=P(p.x,p.y,40);if(screenPos[0]<0||screenPos[0]>vw||screenPos[1]<0||screenPos[1]>vh||(screenPos[2]!==undefined&&(screenPos[2]<-1||screenPos[2]>1)))continue;
+    const targetAngle=Math.atan2(dy,dx),delta=Math.abs(angleDelta(targetAngle,angle));
+    if(delta<bestDiff&&clearAimLine(me.x,me.y,targetAngle,d)){best={p,targetAngle,d};bestDiff=delta}
+   }
+   if(best){angle+=angleDelta(best.targetAngle,angle)*.78;assistTarget={id:best.p.id,distance:best.d}}
+  }
+  me.angle=angle;
+ }
+ function updateTouchAim(x,y){
+   if(!me||screen!=="game")return;
+   const p=aimPoint(x,y),dx=p.x-me.x,dy=p.y-me.y,d=Math.hypot(dx,dy);
+   if(!Number.isFinite(d)||d<15)return;
+   manualAim=true;manualAngle=Math.atan2(dy,dx);aimDistance=clamp(d,95,445);applyMobileAim();
+ }
+ function drawAim(z){
+  if(!me||screen!=="game")return;
+  let aim;
+  if(touch){
+   const d=assistTarget?assistTarget.distance:aimDistance;
+   aim=P(me.x+Math.cos(me.angle)*d,me.y+Math.sin(me.angle)*d,25);
+  }else aim=[mouse.x,mouse.y];
+  const start=P(me.x,me.y,z),ax=aim[0],ay=aim[1];
+  if(!Number.isFinite(ax+ay)||(aim[2]!==undefined&&(aim[2]<-1||aim[2]>1)))return;
+  const locked=touch&&!!assistTarget,ready=Date.now()-lastFire>=570,color=locked?"#fff3a6":ready?"#eaffff":"#a2c4d4";
+  ctx.save();ctx.strokeStyle=locked?"#f4d77db0":"#62acc690";ctx.lineWidth=1.4;ctx.setLineDash([3,7]);ctx.beginPath();ctx.moveTo(start[0],start[1]);ctx.lineTo(ax,ay);ctx.stroke();ctx.setLineDash([]);
+  ctx.shadowColor="#102b40";ctx.shadowBlur=4;ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
+  const r=locked?12:9;ctx.arc(ax,ay,r,0,Math.PI*2);
+  ctx.moveTo(ax-r-6,ay);ctx.lineTo(ax-r+1,ay);ctx.moveTo(ax+r-1,ay);ctx.lineTo(ax+r+6,ay);
+  ctx.moveTo(ax,ay-r-6);ctx.lineTo(ax,ay-r+1);ctx.moveTo(ax,ay+r-1);ctx.lineTo(ax,ay+r+6);ctx.stroke();
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(ax,ay,2,0,Math.PI*2);ctx.fill();
+  if(!ready){ctx.shadowBlur=0;ctx.strokeStyle="#80ddf2";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(ax,ay,r+4,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp((Date.now()-lastFire)/570,0,1));ctx.stroke()}
+  ctx.restore()
+ }
  function shape(points,color,stroke){poly(ctx,points.map(p=>P(...p)),color,stroke)}
  function terrain(){
   let grd=ctx.createLinearGradient(0,0,vw,vh);grd.addColorStop(0,"#c1d8e6");grd.addColorStop(.48,"#e2edf2");grd.addColorStop(1,"#b8d1e0");ctx.fillStyle=grd;ctx.fillRect(0,0,vw,vh);
@@ -159,17 +213,18 @@ window.initSheen = function(){
  function rock(o){let [x,y]=P(o.x,o.y);ellipse(ctx,x+2,y+2,o.w*scale,o.d*.75*scale,"#7698aa44");ellipse(ctx,x,y,o.w*scale,o.d*.95*scale,"#99b4c3");ellipse(ctx,x-1,y-2*scale,o.w*.9*scale,o.d*.67*scale,"#f0f7fa")}
  function addBall(p,angle,damage=true){projectiles.push({x:p.x+Math.cos(angle)*24,y:p.y+Math.sin(angle)*24,z:35,vx:Math.cos(angle)*650,vy:Math.sin(angle)*650,life:.72,max:.72,from:p.id,damage,trail:[]});p.throwUntil=performance.now()+230}
  function burst(x,y,color,count=14){for(let i=0;i<count;i++){let a=rand(0,6.28),s=rand(30,175);particles.push({x,y,z:rand(12,45),vx:Math.cos(a)*s,vy:Math.sin(a)*s,vz:rand(45,140),life:rand(.25,.65),size:rand(2,5),color})}}
- function fire(){if(screen!=="game"||ended||paused||!me||Date.now()-lastFire<570||(!$("exit-modal").classList.contains("hidden")))return;lastFire=Date.now();addBall(me,me.angle,mode==="solo");fx("throw");if(mode==="multi")pendingFire={angle:me.angle};}
+ function fire(){if(screen!=="game"||ended||paused||!me||Date.now()-lastFire<570||(!$("exit-modal").classList.contains("hidden"))||(!$("help-modal").classList.contains("hidden")))return;if(touch)applyMobileAim();lastFire=Date.now();addBall(me,me.angle,mode==="solo");fx("throw");if(mode==="multi")pendingFire={angle:me.angle};}
  function hit(target,source){target.hp-=25;burst(target.x,target.y,"#eafbff",13);if(target===me){fx("hit");feed("You got hit!");if(Math.random()<.3)meme(0)}
   if(source===me){me.hits++;feed("Direct hit!");fx("hit")}
   if(target.hp<=0){source.score++;target.hp=100;Object.assign(target,spawn());if(target===me){feed(source.name+" knocked you out — respawned");camera={x:me.x,y:me.y}}if(source===me){feed("Knocked out "+target.name+"!");meme(3)}}
  }
  function simulate(dt){
   if(screen!=="game"||ended)return;
-  if(!touch){const p=aimPoint(mouse.x,mouse.y);me.angle=Math.atan2(p.y-me.y,p.x-me.x)}
+  if(!touch){assistTarget=null;const p=aimPoint(mouse.x,mouse.y);if(Math.hypot(p.x-me.x,p.y-me.y)>2)me.angle=Math.atan2(p.y-me.y,p.x-me.x)}
   const mx=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0)+joy.x,my=(keys.has("s")||keys.has("arrowdown")?1:0)-(keys.has("w")||keys.has("arrowup")?1:0)+joy.y;
-  const len=Math.hypot(mx,my);if(len>.05&&!paused){const speed=keys.has("shift")?295:215;move(me,mx/Math.max(1,len)*speed*dt,my/Math.max(1,len)*speed*dt);me.walk+=dt*(keys.has("shift")?18:12);if(touch&&Date.now()-lastTouchAim>1100)me.angle=Math.atan2(my,mx);if(Date.now()-lastStep>130){lastStep=Date.now();footprints.push({x:me.x+Math.sin(me.walk)*7,y:me.y,angle:Math.atan2(my,mx),a:.28});if(footprints.length>160)footprints.shift();if(Math.random()<.35)fx("step")}}
+  const len=Math.hypot(mx,my);if(len>.05&&!paused){const speed=keys.has("shift")?295:215;move(me,mx/Math.max(1,len)*speed*dt,my/Math.max(1,len)*speed*dt);me.walk+=dt*(keys.has("shift")?18:12);if(touch&&!manualAim)manualAngle=Math.atan2(my,mx);if(Date.now()-lastStep>130){lastStep=Date.now();footprints.push({x:me.x+Math.sin(me.walk)*7,y:me.y,angle:Math.atan2(my,mx),a:.28});if(footprints.length>160)footprints.shift();if(Math.random()<.35)fx("step")}}
   else me.walk=0;
+  if(touch){if(aimFinger)updateTouchAim(aimFinger.x,aimFinger.y);else applyMobileAim();if(holdThrow)fire()}
   const t=Date.now();
   if(mode==="solo"){for(const bot of bots){const foes=[me,...bots.filter(b=>b.id!==bot.id)];const target=foes.reduce((a,b)=>Math.hypot(a.x-bot.x,a.y-bot.y)<Math.hypot(b.x-bot.x,b.y-bot.y)?a:b);const dx=target.x-bot.x,dy=target.y-bot.y,d=Math.hypot(dx,dy);bot.ai+=dt;let angle=Math.atan2(dy,dx);const shouldChase=d>290;bot.angle=angle;let sidestep=Math.sin(bot.ai*1.4+bot.phase)*1.2;let direction=shouldChase?angle+sidestep*.45:d<130?angle+Math.PI+sidestep:angle+Math.PI/2+sidestep;let speed=d<75?110:120;let oldX=bot.x,oldY=bot.y;move(bot,Math.cos(direction)*speed*dt,Math.sin(direction)*speed*dt);if(Math.hypot(bot.x-oldX,bot.y-oldY)<.4){move(bot,Math.cos(direction+Math.PI/2)*speed*dt,Math.sin(direction+Math.PI/2)*speed*dt)}bot.walk+=dt*8;
    if(t>bot.fire&&d<420&&d>70){bot.fire=t+rand(1050,2500);addBall(bot,angle+rand(-.20,.20));}
@@ -181,7 +236,7 @@ window.initSheen = function(){
   if(t>=matchEnd&&matchEnd>0){finish();return}
   const remaining=Math.max(0,Math.ceil((matchEnd-t)/1000));$("timer").textContent=String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0");$("hpbar").style.width=me.hp+"%";$("hptext").textContent=me.hp+" / 100 HP";$("score").textContent=String(me.score);$("hits").textContent=me.hits+" hits";$("reload-text").textContent=t-lastFire<570?"PACKING…":"READY";
  }
- function finish(){if(ended)return;ended=true;screen="results";const list=[me,...(mode==="solo"?bots:players)].sort((a,b)=>b.score-a.score);const winner=list[0];$("result-title").textContent=winner.id===me.id?"Victory in the snow!":winner.name+" wins!";$("result-copy").textContent="You scored "+me.score+" knockout"+(me.score===1?"":"s")+" and landed "+me.hits+" hits.";roster($("leaderboard"),list,null,true);show("results");if(winner.id===me.id)meme(3)}
+ function finish(){if(ended)return;releaseThrow();aimPointerId=null;aimFinger=null;ended=true;screen="results";const list=[me,...(mode==="solo"?bots:players)].sort((a,b)=>b.score-a.score);const winner=list[0];$("result-title").textContent=winner.id===me.id?"Victory in the snow!":winner.name+" wins!";$("result-copy").textContent="You scored "+me.score+" knockout"+(me.score===1?"":"s")+" and landed "+me.hits+" hits.";roster($("leaderboard"),list,null,true);show("results");if(winner.id===me.id)meme(3)}
  function render3D(){
   const people=me?[...(mode==="solo"?bots:players),me]:[];
   arena3d.draw({cameraX:camera.x,cameraY:camera.y,players:people.map(p=>({...p,local:p===me})),balls:projectiles});
@@ -191,7 +246,7 @@ window.initSheen = function(){
   }
   for(const q of projectiles){for(let i=0;i<q.trail.length;i++){const [x,y,z]=P(...q.trail[i]);if(z>-1&&z<1)ellipse(ctx,x,y,2+i*.5,2+i*.5,"rgba(255,255,255,"+(i*.13)+")")}}
   for(const p of particles){const [x,y,z]=P(p.x,p.y,p.z);if(z>-1&&z<1){ctx.globalAlpha=clamp(p.life*3,0,1);ellipse(ctx,x,y,p.size*.7,p.size*.7,p.color)}}ctx.globalAlpha=1;
-  if(me&&screen==="game"){let aim=touch?P(me.x+Math.cos(me.angle)*155,me.y+Math.sin(me.angle)*155,10):[mouse.x,mouse.y];const start=P(me.x,me.y,31);ctx.strokeStyle="#316b8588";ctx.lineWidth=1.3;ctx.setLineDash([4,7]);ctx.beginPath();ctx.moveTo(start[0],start[1]);ctx.lineTo(aim[0],aim[1]);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle="#efffff";ctx.shadowColor="#154763";ctx.shadowBlur=5;ctx.beginPath();ctx.arc(aim[0],aim[1],10,0,6.283);ctx.moveTo(aim[0]-16,aim[1]);ctx.lineTo(aim[0]-4,aim[1]);ctx.moveTo(aim[0]+4,aim[1]);ctx.lineTo(aim[0]+16,aim[1]);ctx.moveTo(aim[0],aim[1]-16);ctx.lineTo(aim[0],aim[1]-4);ctx.moveTo(aim[0],aim[1]+4);ctx.lineTo(aim[0],aim[1]+16);ctx.stroke();ctx.shadowBlur=0}
+  drawAim(31);
   let vign=ctx.createRadialGradient(vw/2,vh/2,Math.min(vw,vh)*.31,vw/2,vh/2,Math.max(vw,vh)*.67);vign.addColorStop(0,"#16496e00");vign.addColorStop(1,"#143d5b44");ctx.fillStyle=vign;ctx.fillRect(0,0,vw,vh);drawMinimap();
  }
  function drawMinimap(){if(me&&frame%12===0){map.fillStyle="#c5dfeb";map.fillRect(0,0,180,126);map.fillStyle="#789cad";houses.forEach(h=>map.fillRect((h.x-h.w/2)/10,(h.y-h.d/2)/H*126,h.w/10,h.d/H*126));map.fillStyle="#719c9c";trees.forEach(t=>ellipse(map,t.x/10,t.y/H*126,1.8,1.8,"#719c9c"));for(const p of (mode==="solo"?bots:players))ellipse(map,p.x/10,p.y/H*126,3,3,"#b1684b");ellipse(map,me.x/10,me.y/H*126,4,4,"#096883");map.strokeStyle="#fff";map.lineWidth=1.5;map.beginPath();map.arc(me.x/10,me.y/H*126,6,0,Math.PI*2);map.stroke()}}
@@ -204,23 +259,45 @@ window.initSheen = function(){
   for(const q of projectiles){let [x,y]=P(q.x,q.y,q.z),[sx,sy]=P(q.x,q.y);ellipse(ctx,sx,sy,8*scale,3*scale,"#4a758b35");q.trail.forEach((t,i)=>{let [tx,ty]=P(...t);ellipse(ctx,tx,ty,(2+i*.6)*scale,(2+i*.6)*scale,"rgba(255,255,255,"+(i*.12)+")")});let g=ctx.createRadialGradient(x-2*scale,y-3*scale,0,x,y,9*scale);g.addColorStop(0,"#fff");g.addColorStop(.65,"#f2faff");g.addColorStop(1,"#b4d6e7");ellipse(ctx,x,y,9*scale,9*scale,g)}
   for(const p of particles){const [x,y]=P(p.x,p.y,p.z);ctx.globalAlpha=clamp(p.life*3,0,1);ellipse(ctx,x,y,p.size*scale,p.size*scale,p.color)}ctx.globalAlpha=1;
   // Crosshair and throw direction. Camera vignette and drifting snow.
-  if(me&&screen==="game"){const [x,y]=P(me.x,me.y,24);let aim=touch?P(me.x+Math.cos(me.angle)*160,me.y+Math.sin(me.angle)*160,20):[mouse.x,mouse.y];ctx.strokeStyle="#285876aa";ctx.lineWidth=1.2;ctx.setLineDash([4,8]);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(...aim);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle="#f7fdff";ctx.shadowColor="#203e51";ctx.shadowBlur=4;ctx.beginPath();ctx.arc(aim[0],aim[1],10,0,Math.PI*2);ctx.moveTo(aim[0]-15,aim[1]);ctx.lineTo(aim[0]-4,aim[1]);ctx.moveTo(aim[0]+4,aim[1]);ctx.lineTo(aim[0]+15,aim[1]);ctx.moveTo(aim[0],aim[1]-15);ctx.lineTo(aim[0],aim[1]-4);ctx.moveTo(aim[0],aim[1]+4);ctx.lineTo(aim[0],aim[1]+15);ctx.stroke();ctx.shadowBlur=0}
+  drawAim(24);
   let vign=ctx.createRadialGradient(vw/2,vh/2,Math.min(vw,vh)*.3,vw/2,vh/2,Math.max(vw,vh)*.64);vign.addColorStop(0,"#16496e00");vign.addColorStop(1,"#173f5d48");ctx.fillStyle=vign;ctx.fillRect(0,0,vw,vh);
   for(const f of snowflakes){f.y+=f.s*.009;f.x+=.00019;if(f.y>1)f.y-=1;if(f.x>1.2)f.x-=1.2;ellipse(ctx,f.x*vw,f.y*vh,f.r,f.r, "rgba(255,255,255,"+f.a+")")}
   if(me&&frame%12===0){map.fillStyle="#c5dfeb";map.fillRect(0,0,180,126);map.fillStyle="#789cad";houses.forEach(h=>map.fillRect((h.x-h.w/2)/10,(h.y-h.d/2)/H*126,h.w/10,h.d/H*126));map.fillStyle="#719c9c";trees.forEach(t=>ellipse(map,t.x/10,t.y/H*126,1.8,1.8,"#719c9c"));for(const p of (mode==="solo"?bots:players))ellipse(map,p.x/10,p.y/H*126,3,3,"#b1684b");ellipse(map,me.x/10,me.y/H*126,4,4,"#096883");map.strokeStyle="#fff";map.lineWidth=1.5;map.beginPath();map.arc(me.x/10,me.y/H*126,6,0,Math.PI*2);map.stroke()}
  }
- let lastTouchAim=0;
- canvas.addEventListener("pointermove",e=>{if(e.pointerType==="mouse"){mouse={x:e.clientX,y:e.clientY}}});
- canvas.addEventListener("pointerdown",e=>{if(screen!=="game")return;mouse={x:e.clientX,y:e.clientY};let p=aimPoint(e.clientX,e.clientY);me.angle=Math.atan2(p.y-me.y,p.x-me.x);if(e.pointerType==="touch"){lastTouchAim=Date.now()}fire()});
+ // Independent touch pointers: one thumb can move, another can aim or hold throw.
+ canvas.addEventListener("pointermove",e=>{
+  if(e.pointerType==="mouse"){if(aimPointerId===null){touch=false;mouse={x:e.clientX,y:e.clientY}}}
+  else if(e.pointerId===aimPointerId){e.preventDefault();aimFinger={x:e.clientX,y:e.clientY};updateTouchAim(aimFinger.x,aimFinger.y)}
+ });
+ canvas.addEventListener("pointerdown",e=>{
+  if(screen!=="game"||!me)return;
+  if(e.pointerType==="touch"||e.pointerType==="pen"){
+   if(aimPointerId!==null)return;e.preventDefault();touch=true;aimPointerId=e.pointerId;aimFinger={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);updateTouchAim(aimFinger.x,aimFinger.y);
+  }else if(e.button===0){
+   touch=false;mouse={x:e.clientX,y:e.clientY};const point=aimPoint(mouse.x,mouse.y);me.angle=Math.atan2(point.y-me.y,point.x-me.x);fire()
+  }
+ });
+ function endAim(e){if(e.pointerId===aimPointerId){if(e.type==="pointerup")updateTouchAim(e.clientX,e.clientY);aimPointerId=null;aimFinger=null}}
+ canvas.addEventListener("pointerup",endAim);canvas.addEventListener("pointercancel",endAim);canvas.addEventListener("lostpointercapture",endAim);
  const joypad=$("joystick"),knob=joypad.querySelector("i");let joyId=null;
- function moveJoy(e){const r=joypad.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,d=Math.max(1,Math.hypot(dx,dy)),f=Math.min(1,35/d);joy={x:dx*f/35,y:dy*f/35};knob.style.transform="translate("+dx*f+"px,"+dy*f+"px)"}
- joypad.onpointerdown=e=>{e.preventDefault();joyId=e.pointerId;joypad.setPointerCapture(joyId);moveJoy(e)};
+ function moveJoy(e){const r=joypad.getBoundingClientRect(),radius=Math.max(18,r.width*.325),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,d=Math.max(1,Math.hypot(dx,dy)),f=Math.min(1,radius/d);joy={x:dx*f/radius,y:dy*f/radius};knob.style.transform="translate("+dx*f+"px,"+dy*f+"px)"}
+ joypad.onpointerdown=e=>{if(joyId!==null)return;e.preventDefault();touch=true;joyId=e.pointerId;joypad.setPointerCapture(joyId);moveJoy(e)};
  joypad.onpointermove=e=>{if(e.pointerId===joyId)moveJoy(e)};
- joypad.onpointerup=joypad.onpointercancel=e=>{joyId=null;joy={x:0,y:0};knob.style.transform=""};
- $("throw").onpointerdown=e=>{e.preventDefault();fire()};
+ function releaseJoy(e){if(e&&e.pointerId!==joyId)return;joyId=null;joy={x:0,y:0};knob.style.transform=""}
+ joypad.onpointerup=joypad.onpointercancel=joypad.onlostpointercapture=releaseJoy;
+ const throwButton=$("throw");let throwPointerId=null;
+ function releaseThrow(e){if(e&&e.pointerId!==throwPointerId)return;holdThrow=false;throwPointerId=null;throwButton?.classList.remove("is-held")}
+ throwButton.onpointerdown=e=>{if(throwPointerId!==null)return;e.preventDefault();touch=true;throwPointerId=e.pointerId;throwButton.setPointerCapture(e.pointerId);holdThrow=true;throwButton.classList.add("is-held");fire()};
+ throwButton.onpointerup=throwButton.onpointercancel=throwButton.onlostpointercapture=releaseThrow;
+ $("aim-assist").setAttribute("aria-pressed",String(aimAssist));
+ $("aim-assist").textContent=aimAssist?"AIM+":"AIM OFF";
+ $("aim-assist").onclick=()=>{aimAssist=!aimAssist;localStorage.setItem("sg_aim_assist",String(aimAssist));$("aim-assist").setAttribute("aria-pressed",String(aimAssist));$("aim-assist").textContent=aimAssist?"AIM+":"AIM OFF";if(!aimAssist)assistTarget=null;toast(aimAssist?"Gentle aim assistance on":"Aim assistance off")};
+ function clearTouchInput(){releaseJoy();releaseThrow();aimPointerId=null;aimFinger=null}
+ window.addEventListener("orientationchange",clearTouchInput);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)clearTouchInput()});
  function handleKey(e){if(e.target instanceof HTMLInputElement)return;const key=e.key.toLowerCase();if([" ","arrowup","arrowdown","arrowleft","arrowright"].includes(key)&&screen==="game")e.preventDefault();keys.add(key);if(screen==="game"){if(key===" "&&!e.repeat)fire();if(key==="m"&&!e.repeat)meme();if(key==="escape")show("exit-modal")}}
  function keyUp(e){keys.delete(e.key.toLowerCase())}
- window.addEventListener("keydown",handleKey);window.addEventListener("keyup",keyUp);window.addEventListener("blur",()=>{keys.clear();joy={x:0,y:0};});
+ window.addEventListener("keydown",handleKey);window.addEventListener("keyup",keyUp);window.addEventListener("blur",()=>{keys.clear();clearTouchInput();});
  function tick(now){if(!window.__sheenRunning)return;let dt=Math.min(.04,Math.max(0,(now-previous)/1000));previous=now;frame++;if(screen==="game")simulate(dt);if(screen!=="lobby")render();requestAnimationFrame(tick)}
  requestAnimationFrame(tick);
  const netTimer=setInterval(()=>{if(room&&Date.now()-lastSync>(screen==="game"?270:850)){lastSync=Date.now();sync()}},280);

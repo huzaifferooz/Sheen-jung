@@ -1,0 +1,12 @@
+SHEEN JUNG - Mobile landscape and aim update
+By huzaifferooz
+
+1. Back up the existing project, then extract this ZIP into your existing sheen-jung-github project directory. Merge the public folder, replacing index.html and game.js and adding landscape.css and landscape.js. Do not delete your other files.
+2. From the project directory in PowerShell or VS Code terminal, run:
+   git add public/index.html public/game.js public/landscape.css public/landscape.js
+   git commit -m "Add mobile landscape mode and improved aiming"
+   git push
+   npm run deploy
+3. Refresh the deployed game and test Solo Practice and a multiplayer room on your phone. Turn off phone rotation lock, rotate sideways, or tap the landscape icon. Some browsers (particularly iOS Safari) require manual rotation.
+
+Controls: move with the left joystick; tap or drag the battlefield to aim; tap or hold THROW. AIM+ toggles gentle aim assistance. Desktop mouse and keyboard controls are still available. No database or Worker configuration changes are needed.
